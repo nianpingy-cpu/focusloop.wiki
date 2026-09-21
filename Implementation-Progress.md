@@ -65,7 +65,7 @@
 
 ### 下一切片
 
-AG2 Stuck Rescue 的 Phase 1 确定性策略、救援计划与 outcome evaluator 已收口；后续仍需 AG8 action contract、UI action execution 与完整 E2E。AG5 的 Tutor/Rescue 卡点证据与 adaptive restore 留到其依赖能力形成后完成。
+AG2 Stuck Rescue 的 Phase 1 确定性策略、救援计划、桌面交互与 outcome evaluator 已收口；后续仍需 AG4/AG8 的结构性任务和工具执行，完整 E2E 当前受运行环境阻塞。AG5 的 Tutor/Rescue 卡点证据与 adaptive restore 留到其依赖能力形成后完成。
 
 ## 2026-09-22：Phase 1 / AG2 deterministic rescue slice
 
