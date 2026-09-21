@@ -18,3 +18,7 @@
 - 每个功能先完善方案，再按依赖顺序实施。
 - 每次功能合并同步更新状态、证据、已知限制和验收结果。
 - AG4 的结构性写入等待 AG8 confirmation/idempotency；AG6 等待 AG7 preference inspection/delete。
+
+## 当前里程碑
+
+AG2 Phase 1 的确定性救援闭环已经完成：六类原因路由、本地微步骤、accept/dismiss/continue、5 分钟成功指标、Dashboard 和 AG10 场景均已接通。AG4 任务改写与 AG8 工具合同仍未开放；桌面 E2E 已编写，但当前受 Electron/Playwright 启动参数兼容问题阻塞。
