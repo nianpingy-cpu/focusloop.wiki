@@ -90,7 +90,7 @@ AG2 Stuck Rescue 的 Phase 1 确定性策略、救援计划、桌面交互与 ou
 
 ### 验收证据
 
-- 全仓库 763 项 Vitest 测试通过；12 个项目 typecheck、12 个项目 lint、11 个项目 build 通过。
+- 全仓库 764 项 Vitest 测试通过；12 个项目 typecheck、12 个项目 lint、11 个项目 build 通过。
 - AG2 生产策略测试覆盖明确 reason 在 `OVERLOADED` 下仍按固定映射执行。
 - AG2 生命周期覆盖 latest-request-wins、accept/dismiss/continue 幂等和跨 Session/任务拒绝。
 - AG10 共 18 个 AG2 JSON 场景；重复运行结果一致，并覆盖 happy/edge/adversarial。
