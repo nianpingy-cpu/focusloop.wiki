@@ -4,6 +4,7 @@
 
 ## 文档导航
 
+- [项目功能说明](Project-Features)
 - [AG1–AG10 逐功能完善方案](Agent-Feature-Completion-Plan)
 - [能力现状与实施调度](Delivery-Roadmap)
 - [实施进度](Implementation-Progress)
