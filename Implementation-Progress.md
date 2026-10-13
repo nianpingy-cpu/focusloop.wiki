@@ -5,17 +5,22 @@
 > 本页原先把三个切片都标为「完成」。实际上它们全部只存在于分支
 > [`feat/agent-phase1-evals-rescue`](https://github.com/nianpingy-cpu/focusloop/tree/feat/agent-phase1-evals-rescue)
 > 的提交 `0f19c9f`，**该分支当前没有任何 PR**。因此三者均已改标为「分支完成」。
+>
+> **状态已更新（2026-10-09）**：`0f19c9f` 的拆分早已由 #106 完成并陆续合并——AG10 harness 与 AG1 投影
+> `656bb70` (#118)、AG9 场景 `dc6b0de` (#165)、rewrite/grounding 场景 `3bbcdae` (#186)、四类场景补齐
+> `394c061` (#220)；AG5 三档与指标随 #196/#203/#119/#206 合并。本页其余「分支完成 / 无 PR」的表述
+> 是那个时点的记录，**当前状态以功能清单为准**。
 
 ## 台账总表
 
-| 切片               | 日期       | 范围                               | 状态         | 证据                                                           | 已知限制                                        |
-| ------------------ | ---------- | ---------------------------------- | ------------ | -------------------------------------------------------------- | ----------------------------------------------- |
-| AG1 (#99)          | 2026-09-20 | 有界上下文、omission、Inspector    | 已合并       | `63acc28`                                                      | 13 类事件投影 allowlist 在分支                  |
-| AG2 (#100)         | 2026-09-20 | 六类卡点原因，原因先于行动         | 已合并       | `534bc1c`                                                      | 动作层未闭环（AG4/AG8）                         |
-| AG3 (#101)         | 2026-09-20 | Tutor 契约、引擎、transcript、面板 | **PR 已开**  | PR [#101](https://github.com/nianpingy-cpu/focusloop/pull/101) | 未合并；领域层英文字符串违反 i18n               |
-| Phase 0 / Slice 1  | 2026-09-21 | AG10 harness + AG1 字段投影        | **分支完成** | `0f19c9f`（无 PR）                                             | 未合并；`main` 上没有 `agent-evals`             |
-| Phase 1 / Slice 2  | 2026-09-21 | AG5 三档 + 重新参与指标            | **分支完成** | `0f19c9f`（无 PR）                                             | 未合并；指标口径待改名；本机 E2E 未通过（#107） |
-| Phase 1 / AG2 切片 | 2026-09-22 | rescue plan + outcome evaluator    | **分支完成** | `0f19c9f`（无 PR）                                             | 未合并；本机 E2E 未通过（#107）                 |
+| 切片               | 日期       | 范围                                | 状态       | 证据                                                 | 已知限制                                                                 |
+| ------------------ | ---------- | ----------------------------------- | ---------- | ---------------------------------------------------- | ------------------------------------------------------------------------ |
+| AG1 (#99)          | 2026-09-20 | 有界上下文、omission、~~Inspector~~ | 已合并     | `63acc28`                                            | 13 类事件投影 allowlist 在分支；Inspector 面板已移除                     |
+| AG2 (#100)         | 2026-09-20 | 六类卡点原因，原因先于行动          | 已合并     | `534bc1c`                                            | 动作层未闭环（AG4/AG8）                                                  |
+| AG3 (#101)         | 2026-09-20 | Tutor 契约、引擎、transcript、面板  | 已合并     | `107a30f` (#101)                                     | fallback 已改闭合码；`AgentContextOmission.detail` 仍是英文句子（§4.F3） |
+| Phase 0 / Slice 1  | 2026-09-21 | AG10 harness + AG1 字段投影         | **已合并** | `656bb70` (#118)、`d938bb8` (#188)                   | 见功能清单 §4.F10、§4.F1                                                 |
+| Phase 1 / Slice 2  | 2026-09-21 | AG5 三档 + 重新参与指标             | **已合并** | `96ac295` (#119)、`9d2e55d` (#196)、`d9f1783` (#203) | 指标已分列；短/长档 e2e 在 CI 过                                         |
+| Phase 1 / AG2 切片 | 2026-09-22 | rescue plan + outcome evaluator     | 已合并     | `ae1d690`（PR #124）                                 | 动作层仍待 AG4/AG8                                                       |
 
 ## Phase 0 / Slice 1
 
@@ -39,7 +44,7 @@
 - Agent Context 不再携带事件 id、session id、`TAB_LEFT.origin` 或未知 payload 字段。
 - Agent Context checkpoint 不再携带 checkpoint/session/concept/task 持久化 id；文本、列表和消息参数均有显式上限。
 - 非法事件、错误类型、负数/非有限时长、超长事件标识被拒绝并记录 omission。
-- Inspector 与 Tutor 增加上下文边界说明；隐私文档区分本地持久化、AG1 报告和 Tutor 送模内容。
+- ~~Inspector~~（面板已移除，见 `project-features.md` §E7）与 Tutor 增加上下文边界说明；隐私文档区分本地持久化、AG1 报告和 Tutor 送模内容。
 
 ### 分支本地证据（不可作为合并证据）
 
@@ -63,7 +68,7 @@
 
 ### 本切片范围
 
-- AG5：Short/Medium/Long 三档 Resume 策略与 30 秒长期离开回忆步骤。
+- AG5：Short/Medium/Long 三档 Resume 策略与长期离开后的关键想法提示（#193，取自上下文）。
 - AG5：接受恢复后 5 分钟 success evaluator 与 Dashboard 汇总。
 - AG10：直接驱动生产 continuity 纯函数的 AG5 deterministic scenarios。
 - 明确排除：Tutor/Rescue 卡点摘要、adaptive task、材料章节跳转、长期记忆、新 LLM 能力。
@@ -72,7 +77,7 @@
 
 - `ResumePolicyConfig` 集中管理 15 分钟、24 小时和 5 分钟成功窗口；边界等于阈值时进入更高档。
 - `ResumeCard` 返回 `variant/gapMs/refresher`；缺失或非法 gap 保守使用 Medium。
-- Short UI 不展开历史列表；Long UI 展示专用 30 秒快速回忆提示。
+- Short UI 不展开历史列表；Long UI 展示所在概念的关键想法（取自上下文，非生成）。
 - success 从 timing、checkpoint、events 和当前时间纯派生；pending 不进入成功率分母，dismissed/未选择不进入样本。
 - Store 提供按 Session 稳定排序的 Resume timing 读取；无需数据库迁移，重启后可重算。
 - Dashboard 展示成功率、已评估样本和 pending 数量。
@@ -93,6 +98,9 @@
 - 仓库级 737 项测试（分支本地）；`@focusloop/continuity` 41、`@focusloop/agent-core` 230、
   `@focusloop/persistence` 48、`@focusloop/agent-evals` 12 项。
 - 全仓库 typecheck、lint、build、文档、Prettier 和 diff whitespace 校验通过。
+- Desktop E2E **可以**启动 Electron 并执行产品断言，不是“启动前被阻断”。此前“Electron 拒绝
+  `--remote-debugging-port=0`、未执行到任何产品断言”的记录有误；本切片验收时本地套件曾有一条
+  用例失败，归因与修复见 #107。
 
 > 计数是分支上的一次运行结果，不是可复核证据；合并后应绑定 PR 与 CI run 链接。
 
@@ -125,10 +133,11 @@
 
 ## 未合并清单（本页必须持续跟踪）
 
-| 分支                             | commit    | 内容                                          | 状态             | 备注                                                                                                 |
-| -------------------------------- | --------- | --------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------- |
-| `feat/ag3-contextual-tutor`      | `d1e6b03` | AG3 三步全部完成并逐轮评审通过                | **PR 已开** #101 | 检查结果与合并状态见 [PR #101 的 checks](https://github.com/nianpingy-cpu/focusloop/pull/101/checks) |
-| `feat/agent-phase1-evals-rescue` | `0f19c9f` | Phase 0 切片 + Phase 1 切片（保留为单个提交） | **无 PR**        | 建议拆成可评审切片后开 PR                                                                            |
+| 分支                             | commit    | 内容                                          | 状态           | 备注                                                          |
+| -------------------------------- | --------- | --------------------------------------------- | -------------- | ------------------------------------------------------------- |
+| `feat/agent-phase1-evals-rescue` | `0f19c9f` | Phase 0 切片 + Phase 1 切片（保留为单个提交） | **部分已合并** | AG2 rescue 切片已由 PR #124（`ae1d690`）合并；其余两片仍无 PR |
+
+`feat/ag3-contextual-tutor`（`d1e6b03`）已由 PR #101（`107a30f`，2026-09-24）合并，本轮从本清单移除。
 
 ## 开放问题（不得随状态一起丢失）
 
@@ -138,13 +147,13 @@
    不是“启动被阻断”。
 2. **Resume 指标口径**：现有「成功率」把再次求助也算成成功，需按
    [Resume 策略与指标](Resume-Policy-and-Success) 拆成 `reengaged` / `progressed` / `stalledAgain`。
-3. **遥测口径已收敛**：AG10 评测报告仅在开发者本机或 CI 中生成；生产应用无遥测、分析或崩溃上报，
-   与 `docs/privacy.md` 的承诺一致。
+3. **遥测口径已收敛（选定 A）**：AG10 评测报告仅在开发者本机或 CI 中生成；生产应用无遥测、分析或
+   崩溃上报，与 `docs/privacy.md` 决策节一致（#115）。选项 (B) 已否决。
 4. **`0f19c9f` 里的 docs 改动**：该提交同时改了 `docs/wiki/*`。拆分/合并时以本页与
    [功能清单](Project-Features) 为准，避免两套说法再次分叉。
 
 ### 下一切片
 
-1. 把 `0f19c9f` 拆成可评审切片并开 PR（先 AG10 harness + AG1 投影，再 AG5 三档，再 AG2 rescue）。
+1. 把 `0f19c9f` 拆成可评审切片并开 PR（先 AG10 harness + AG1 投影，再 AG5 三档；AG2 rescue 已由 PR #124 合并）。
 2. 解决本机 E2E 与 CI 不一致的问题（#107），否则状态阶梯的上两级不可用。
 3. 然后按 [交付路线图](Delivery-Roadmap) 进入 AG9 Model Runtime。

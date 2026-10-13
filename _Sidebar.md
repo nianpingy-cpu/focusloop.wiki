@@ -10,6 +10,9 @@
 - [交付路线图](Delivery-Roadmap)
 - [实施进度](Implementation-Progress)
 - [Resume 策略与指标](Resume-Policy-and-Success)
+- [ADR 0001 记忆删除语义](Adr-0001-Agent-Memory-Deletion)
+- [ADR 0002 Runtime 取消与截止时间](Adr-0002-Runtime-Execution-Boundary)
+- [ADR 0003 工具权限矩阵](Adr-0003-Tool-Permission-Matrix)
 
 ---
 

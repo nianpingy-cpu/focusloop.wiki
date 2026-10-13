@@ -6,11 +6,10 @@
 > [功能清单](Project-Features) 的七级阶梯。
 >
 > **“领域层不产生句子”是一条被强制执行的硬规则**（见 `docs/architecture.md`）：领域包只返回
-> `LocalizedMessage`（如 `{ key: 'reason.confused.hint', params: {} }`），`messages.zh.ts` 以
-> `Record<MessageKey, string>` 约束，漏键即 typecheck 失败。**已知违反**：AG3 的
-> `describeUnavailable` / `describeRejection` 在领域层返回英文句子，UI 直接渲染
-> `{{ result.reason }}`，因此中文界面会出现英文；修复由独立 issue 跟踪，后续每个 AG 在评审时必须
-> 检查这一条。
+> `LocalizedMessage` 或闭合错误码（如 `{ key: 'reason.confused.hint', params: {} }`、
+> `TutorFallbackReason`），`messages.zh.ts` 以 `Record<MessageKey, string>` 约束，漏键即 typecheck 失败。
+> AG3 的 tutor fallback 已按此规则修复（闭合码 + 渲染端 `TUTOR_FALLBACK_KEYS` 映射，见 #108）；
+> 后续每个 AG 在评审时必须检查这一条。
 
 ## 0. 统一实施模板
 
@@ -49,21 +48,21 @@
 
 ## AG1 Learning Context
 
-**交付范围/基线**：保留现有 `AgentContext`、`buildAgentContext`、材料 1200 字符和最近 12 事件上限；补齐来源报告、隐私过滤和开发者 Inspector。
+**交付范围/基线**：保留现有 `AgentContext`、`buildAgentContext`、材料 1200 字符和最近 12 事件上限；补齐来源报告和隐私过滤。原计划的**开发者 Inspector 已整体移除**（见 `project-features.md` §E7）。
 
 **数据模型**：`AgentContext`（session/concept/task/material/learningState/recentEvents/checkpoint）及 `AgentContextOmission[]`；不得携带完整课程、全量日志、浏览器 URL 或账号信息。
 
-**API/UI 交付物**：复用 `focusloop:agent:context` / `getAgentContext()`；需要时增加按 `sessionId` 的只读 inspector 请求。完善 `AgentContextPanel` 的 omitted、截断长度、无 session 空态；开发模式显示当前上下文面板（组件 `fl-agent-context-panel`，`data-testid="agent-context-panel"`）。
+**API/UI 交付物**：`AgentContext` 报告本身由单测与 AG1 场景核对；~~开发模式显示当前上下文面板（组件 `fl-agent-context-panel`，`data-testid="agent-context-panel"`）~~ **该面板已移除**（见 `project-features.md` §E7）。
 
 - **DoD**：同一输入构建结果字节级稳定；无 session 返回 null；材料/事件超限有 omission 记录；敏感字段过滤在 main/domain 生效而非只靠 UI；Tutor、Rescue、Resume 使用同一个 builder。
-- **Inspector 一致性只能是“两个视图各自一致”**（原表述自相矛盾，已修正）：
-  - **Context Inspector** 显示 Agent **可访问**的数据，且必须与实际传给 builder 的输入一致；
-  - **Outbound Request Inspector**（AG9 交付）显示这一次实际发给 Provider 的字符串，且必须与
-    `sent.inputCharacters` 这类报告一致。
-  - Context 与 Tutor 的 prompt 是两层：Tutor 会在 AG1 上下文之上再裁剪，因此两者**不可能相同**，
-    Inspector 与送模内容也就不可能“完全一致”。验收只能要求“两个视图都存在、差异可解释”。
+- **Inspector 一致性（已作废）**：原验收要求「Context Inspector」与「Outbound Request Inspector」两个
+  开发模式视图各自自洽。**这两个视图连同其 IPC 通道已整体移除**（见 `project-features.md` §E7），
+  因此该条不再适用。留下的可验证边界只有一条：`AgentContext` 必须与实际传给 builder 的输入一致，
+  且 Tutor / Rescue / Resume / 工具契约读的是同一个 builder。
+  - 补充说明（仍然成立）：Context 与 Tutor 的 prompt 是两层，Tutor 会在 AG1 上下文之上再裁剪，
+    两者本就**不可能相同**——所以当初「视图与送模内容完全一致」的表述本身就是自相矛盾的。
 
-**测试矩阵**：P—截断、空材料、12/13 事件、checkpoint；I—课程/任务/材料/事件组装及重启后读取；B—不能由 renderer 注入 context；U—Inspector 展开、中文、键盘、空态；S—全量日志/URL/用户画像不出现在报告；M—context 字符和构建耗时上限。
+**测试矩阵**：P—截断、空材料、12/13 事件、checkpoint；I—课程/任务/材料/事件组装及重启后读取；B—不能由 renderer 注入 context；U—中文、键盘、空态；S—全量日志/URL/用户画像不出现在报告；M—context 字符和构建耗时上限。
 
 ## AG2 Stuck Rescue
 
@@ -105,13 +104,13 @@
 
 **交付范围/基线**：复用 `LearningCheckpoint`、`buildCheckpoint`、`ResumeCard`、accept/dismiss 和 latency 记录；补短/中/长三档摘要、adaptive task 恢复和成功率指标。
 
-**数据模型**：保留 checkpoint 的 mastered/unresolved/currentTask/currentStep/frictionState/nextBestAction；扩展 `ResumeVariant = short|medium|long`、`gapMs`、`refresher: LocalizedMessage | null`（由 gap 派生，不重复存事实）；`ResumeCardTiming` 记录 shown/accepted/dismissed/latency。
+**数据模型**：保留 checkpoint 的 mastered/unresolved/currentTask/courseStep/frictionState/nextBestAction；扩展 `ResumeVariant = short|medium|long`、`gapMs`、`refresher: LocalizedMessage | null`（long 时携带 engine 供给的概念关键想法，有无由 gap 决定，不重复存事实）；`ResumeCardTiming` 记录 shown/accepted/dismissed/latency。
 
-**API/UI 交付物**：复用 `getResumeCard/acceptResume/dismissResume`；按离开时长返回 short/medium/long；Long 增加 30 秒快速回忆；恢复 adaptive task、回到 material section；ResumeCard 显示“已完成/未解决/下一步”，接受后发 `RESUME_REQUESTED`。
+**API/UI 交付物**：复用 `getResumeCard/acceptResume/dismissResume`；按离开时长返回 short/medium/long；Long 增加概念关键想法提示（取自上下文，非生成）；恢复 adaptive task、回到 material section；ResumeCard 显示“已完成/未解决/下一步”，接受后发 `RESUME_REQUESTED`。
 
 **DoD**：同一 interruption 幂等生成一个 checkpoint；短暂离开不重复讲解，长间隔先 recap；恢复到 checkpoint 的 task/step 而非“下一个未完成任务”；接受/拒绝可重放且不丢失位置；latency、resume success 有明确口径。
 
-**测试矩阵**：P—1/15/24h 分档、无事件/重复事件、checkpoint idempotency；I—离开→checkpoint→重启→resume→task state；B—未知/他人 checkpoint、重复 accept、篡改 taskId；U—短中长卡片、快速回忆、键盘、空态；S—不显示未授权历史/材料；M—卡片生成/显示延迟、接受率、恢复后 5 分钟内继续率。
+**测试矩阵**：P—1/15/24h 分档、无事件/重复事件、checkpoint idempotency；I—离开→checkpoint→重启→resume→task state；B—未知/他人 checkpoint、重复 accept、篡改 taskId；U—短中长卡片、关键想法提示、键盘、空态；S—不显示未授权历史/材料；M—卡片生成/显示延迟、接受率、恢复后 5 分钟内继续率。
 
 ## AG6 Learning Reflection
 
@@ -135,9 +134,10 @@
 
 **DoD**：scope、TTL、权限明确；working 自动过期，episodic 可按 session/time window 查询；删除单项和清空全部可验证且不删课程/学习事实（除非用户明确要求）；所有 memory 访问有审计；AgentContext 只读取最小窗口。
 
-- **删除语义必须在写代码前冻结**（原文只有“清除后不可被查询”这一句愿望）：清除是物理删除、软删除还是
-  tombstone？Dashboard 是否仍能使用？审计日志是否保留被删对象标识、保留多久？缓存、checkpoint 与派生
-  结果如何失效？四个问题都有答案之前，“数据还在但 Agent 看不到”不成立。
+- **删除语义已冻结** — [ADR 0001](Adr-0001-Agent-Memory-Deletion)（#110）：
+  Working/Episodic/Preference 均为**物理删除**；Dashboard/Insights 不得再用被清除的 episodic 行；
+  审计仅存 session_id + cleared_at + actor；派生路径靠删表失效，并有 write→clear→query 回归测试
+  （dashboard / context / transcript）。在 ADR 之前，“数据还在但 Agent 看不到”不成立。
 
 **测试矩阵**：P—scope 隔离、TTL、分页、删除幂等；I—session 重启/多 session 查询/清除后 context；B—跨用户/跨 session、未知 scope、批量删除保护；U—检查、单项删除、全部清除确认/空态；S—敏感字段 schema denylist、日志脱敏、数据库残留扫描；M—查询上限、清除耗时。
 
@@ -177,7 +177,10 @@
 **数据模型**：`EvalScenario {id, context, input, expected, forbidden, rubric, version}`；`EvalRun {scenarioId, provider, output, toolCalls, scores, violations, latency, at}`；`GuardrailPolicy` 定义 schema、权限、隐私和打断规则。
 
 - **API/UI 交付物**：开发/CI CLI `agent-eval run --suite ...`、本地或 CI 内的报告 JSON/HTML；Inspector 显示命中规则/违规原因。
-- **隐私边界**：评测结果只在开发者本机或 CI 中生成，不由生产应用上报；无遥测、无分析、无崩溃上报，与 `docs/privacy.md` 一致。场景只使用合成数据，不包含真实用户学习内容。
+- **隐私边界（已选定 A）**：评测结果**只**在开发者本机或 CI 中生成；**生产应用不上报任何指标**——
+  无遥测、无分析、无崩溃上报，与 `docs/privacy.md` 一致。选项 (B)（将来允许聚合指标）已否决：
+  除非先按 `privacy.md` 的决策节改写隐私文档并连同同意 UI 与删除路径一起交付，否则方案页不得
+  出现“上报”字样。场景只使用合成数据，不包含真实用户学习内容。
 
 **DoD**：至少覆盖 confused、overloaded、cannot-start、follow-up、resume、provider failure、越权 tool、敏感字段八类；每 scenario 有 Expected 与 Forbidden；结构化输出/工具权限/不主动打断由 deterministic tests gate；grounding 要能指出 excerpt/source；隐私回归扫描通过；阈值失败阻断合并。
 

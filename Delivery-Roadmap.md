@@ -61,43 +61,39 @@ Home
 状态含义：本节标题现在使用 [功能清单 §1.1](Project-Features) 的七级阶梯，以便与台账逐字对照。原先的
 “已形成 / 部分形成 / 未形成”只按“主链路是否存在”判断，不区分 `main` 与分支，正是本次要修掉的模糊。
 
-### AG1 Learning Context — 已合并（13 类事件投影 allowlist 仍在分支）
+### AG1 Learning Context — 已合并（13 类事件投影 allowlist 也已合并）
 
-- 当前证据（`main`）：`shared-types/agent-context.ts` 定义边界和 omission；`agent-core/agent-context.ts` 构建当前 session/concept/task/material/state/events/checkpoint；材料 1200 字符、事件 12 条；Electron IPC 暴露只读报告；桌面有 `fl-agent-context-panel`（`data-testid="agent-context-panel"`）面板；有单元、engine、IPC 测试。
-- 当前证据（分支 `0f19c9f`，未合并）：`AgentContextEvent` 的 13 类逐类型投影。
-- 差距：隐私规则尚未形成独立、可审计的字段级 allowlist 文档；缺少面向恶意/敏感事件 payload 的固定回归语料。
-- **Inspector 不是“一个面板”，而是两个**（原表述自相矛盾，已修正）：
-  - **Context Inspector**：Agent **可访问**的数据。对应 `agent:context` 报告、omission 与截断长度。
-  - **Outbound Request Inspector**：这一次**实际发给 Provider** 的内容（AG9 交付）。
-  - 二者在多处必然不同，因为 Tutor 会在 AG1 上下文之上再次裁剪并拼装 system / preamble / question。
-    因此验收标准不能写“两者一致”，只能写“**两者都有视图，且差异可被解释**”。
-- 验收标准：任意 session 只包含当前课程路径所需数据；材料、事件、总 prompt 均在声明上限内；所有裁剪都有 omission；不得出现其他课程内容、完整日志、密钥、URL path/query、表单内容；**Context Inspector 与 Outbound Request Inspector 都存在，且从任一侧可追溯到另一侧**；无 session 返回显式空上下文。
-- 依赖：现有 domain types、store、material parser、IPC。
-- 风险：事件 payload 将来扩展后绕过过滤；字符预算与真实 token 预算偏差；Inspector 让开发者误以为它等于完整 Tutor prompt。
-- 实施步骤：写 Context Data Contract → 建字段 allowlist/denylist → 加敏感 payload fixtures → 统一 context/prompt inspection 导航 → 加预算与跨课程隔离回归测试。
+- 当前证据（`main`）：`shared-types/agent-context.ts` 定义边界和 omission；`agent-core/agent-context.ts` 构建当前 session/concept/task/material/state/events/checkpoint；材料 1200 字符、事件 12 条；有单元、engine 测试。**开发模式的 Inspector 面板与它的两个只读 IPC 通道已整体移除**（见 `project-features.md` §E7）；`AgentContext` 与 `engine.getAgentContext()` 本身不变——工具契约、Tutor、Rescue、Resume 都读它。
+- 当前证据（投影，已合并）：`AgentContextEvent` 的逐类型投影与穷举断言 `d938bb8` (#188)；评测层敏感 payload 场景 `packages/agent-evals/src/scenarios/ag1/`（含隐私类，#220）。
+- 差距：已闭合——字段级 allowlist 即 `AgentContextEvent` 联合与 `projectEvent`（穷举，新增类型不写投影是编译错误）；恶意/敏感 payload 的固定回归语料在 `agent-context.spec` 与 `scenarios/ag1/`。
+- **原「两个 Inspector」的验收已作废**：那两个视图（Agent **可访问**的数据，与这一次**实际发给 Provider** 的内容）都已移除。它们的区分曾经成立——Tutor 会在 AG1 上下文之上再次裁剪并拼装 system / preamble / question——但视图本身没了，所以“两者都有视图、差异可被解释”不再是可验收的条目。取而代之的断言是引擎侧的一条：`inputCharacters = system.length + prompt.length`（`engine.spec`），出站字符数由 Tutor 预算保证。
+- 验收标准：任意 session 只包含当前课程路径所需数据；材料、事件、总 prompt 均在声明上限内；所有裁剪都有 omission；不得出现其他课程内容、完整日志、密钥、URL path/query、表单内容；无 session 返回显式空上下文。
+- 依赖：现有 domain types、store、material parser。
+- 风险：事件 payload 将来扩展后绕过过滤；字符预算与真实 token 预算偏差。
+- 实施步骤：写 Context Data Contract → 建字段 allowlist/denylist → 加敏感 payload fixtures → 加预算与跨课程隔离回归测试。
 
-### AG2 Stuck Rescue — 已合并（六类原因与记录已合并；Rescue 计划与评估器仍在分支）
+### AG2 Stuck Rescue — 已合并（六类原因与记录、Rescue 计划与成功评估器均已合并）
 
-- 当前证据：六类 `StuckReason`；UI picker；reason→action 确定性映射；`MICRO_START/SIMPLIFY/HINT/EXAMPLE/BREAK` 等 intervention；cooldown、预算、升级规则与 outcome 记录均有测试。
-- 差距：多数“skill”仍是 intervention descriptor/文案，未生成可执行临时步骤或真正缩小任务；救援成功的定义未形成统一窗口指标；“换一种解释/例子”与 AG3 Tutor 的复用边界需固定。
+- 当前证据：六类 `StuckReason`；UI picker；reason→action 确定性映射；HINT/EXAMPLE 的可选 provider 生成行（#205：卡面标 `model-generated`、离线地板、失败回落、隐私数据路径同改）；`MICRO_START/SIMPLIFY/HINT/EXAMPLE/BREAK` 等 intervention；cooldown、预算、升级规则与 outcome 记录均有测试；`MICRO_START` 与 `SIMPLIFY` 已真正改写任务（#171、#172，确认 + 幂等提案，课程只在读时派生）。
+- 差距：`HINT/EXAMPLE/BREAK/RESUME` 仍是 intervention descriptor/文案，未生成可执行临时步骤；救援成功的定义未形成统一窗口指标；“换一种解释/例子”与 AG3 Tutor 的复用边界需固定。
 - 验收标准：六类原因逐一触发预期 action；主动打断只能由 deterministic policy 决定；所有展示均可接受/拒绝并记录；接受后能进入具体下一步；在规定窗口内以“开始/完成下一微步、无重复求助”计算 outcome；离线仍可完成每类基础救援。
 - 依赖：AG1；AG8 的动作合同（对可执行救援）；AG10 scenario harness。
-- 风险：同一求助重复消费；干预过频；把“疲劳”固化为长期画像；SIMPLIFY 名义完成但任务不变。
-- 实施步骤：定义 RescueResult 与成功窗口 → 固定 AG2/AG3 路由 → 将 MICRO_START/SIMPLIFY 接到临时任务工具 → 完成 outcome evaluator → 做六类 E2E。
+- 风险：同一求助重复消费；干预过频；把“疲劳”固化为长期画像；任务改写被当作对课程的写操作而不是读时派生。
+- 实施步骤：定义 RescueResult 与成功窗口 → 固定 AG2/AG3 路由 → **完成 outcome evaluator（已合并，PR #124）** → **将 MICRO_START/SIMPLIFY 接到任务改写（AG2.3 #171、AG2.4 #172，均已合并）** → 做六类 E2E（AG2.8）。
 
-### AG3 Contextual Tutor — **PR 已开**（且未合并）
+### AG3 Contextual Tutor — 已合并（`107a30f`，PR #101）
 
-- 当前证据（分支 `d1e6b03`，PR [#101](https://github.com/nianpingy-cpu/focusloop/pull/101)，**未合并**）：六种 TutorMode 全部建模；当前步骤入口；主进程保存有界 transcript；结构化 parts 校验；格式失败可重试；回答与用户原话引用校验；材料 section grounding 与 source 展示；provider 失败有本地 fallback；大量边界测试。
+- 当前证据（`main` 的 `107a30f`，PR [#101](https://github.com/nianpingy-cpu/focusloop/pull/101)）：六种 TutorMode 全部建模；当前步骤入口；主进程保存有界 transcript；结构化 parts 校验；格式失败可重试；回答与用户原话引用校验；材料 section grounding 与 source 展示；provider 失败有本地 fallback（闭合码，渲染期查表）；大量边界测试。
 - 差距：真实 provider 下的质量基线与双语场景数据不足；当前“source”是所给 excerpt，不是细粒度引用定位；流式/取消属于 AG9 未完成；会话 transcript 未持久化且缺少用户可清除入口（需明确这是隐私选择还是缺口）。
 - 验收标准：六模式只产生允许的 parts；问题自动绑定当前 task；切换 task/session 不串答；follow-up 不越过上下文预算；无材料依据时不伪造来源；错误格式、provider failure、offline 均有可理解降级；中英文核心场景通过固定 eval。
 - 依赖：AG1、AG9；AG10 grounding/quality eval。
 - 风险：结构正确但教学质量差；引用标题匹配不等于事实支持；多轮对话造成 prompt injection/成本增长。
 - 实施步骤：冻结 Tutor contract → 建中英场景集 → 增加精确 section anchor → 接 runtime abort/stream → 明确 transcript 生命周期与清除策略 → E2E 覆盖六模式中的关键三模式。
 
-### AG4 Task Adaptation — 设计完成（未实现；`main` 上只有静态任务生成与 `SIMPLIFY` 建议）
+### AG4 Task Adaptation — 设计完成（未实现持久化改写；`main` 上只有静态任务生成，以及 AG2 的 `MICRO_START`/`SIMPLIFY` 读时派生改写）
 
-- 当前证据：课程导入时有 micro-task generator；policy 能选择 `SIMPLIFY`；既有 session plan UI/任务生命周期可作为接入点。
-- 差距：没有 `AdaptiveTask` schema、SHRINK/SPLIT/CHANGE_MODALITY 服务、plan reorder proposal、adaptive practice persistence、确认式结构写入；现有 SIMPLIFY 不等于真实任务变更。
+- 当前证据：课程导入时有 micro-task generator；policy 能选择 `SIMPLIFY`；#171/#172 已把 `MICRO_START`/`SIMPLIFY` 接到读时派生的任务改写（确认 + 幂等提案，课程不被写入）；既有 session plan UI/任务生命周期可作为接入点。
+- 差距：没有 `AdaptiveTask` schema、持久化的 SHRINK/SPLIT/CHANGE_MODALITY 服务、plan reorder proposal、adaptive practice persistence；`MICRO_START`/`SIMPLIFY` 不等于计划的持久化修订。
 - 验收标准：生成的 adaptive task 绑定来源 task/concept/reason，单步 1–5 分钟且可恢复；结构性变更必须先展示 diff 并由用户确认；拒绝不改变 plan；接受后持久化并发出事件；重复提交幂等；离线至少能模板化 shrink/split。
 - 依赖：先完成 AG8 工具/权限（**硬依赖**）；AG10 safety tests。
 - **依赖倒置修正**：本文原先写“AG4 依赖 AG7 episodic schema”，而 Phase 3 (AG4) 排在 Phase 4 (AG7) 之前，
@@ -110,61 +106,63 @@ Home
 ### AG5 Cognitive Resume — 已合并（`main` 只有统一卡；三档与指标在分支）
 
 - 当前证据（`main`）：checkpoint builder、幂等持久化、interruption detection、接受/拒绝、latency 均已存在。
-- 当前证据（分支 `0f19c9f`，**未合并**）：ResumeCard 按 15 分钟/24 小时边界分为 Short/Medium/Long，Long 提供 30 秒快速回忆；Dashboard 从 timing/checkpoint/events 重算 5 分钟“成功”，但**代码里这个指标仍叫 `succeeded` / `rate`，尚未改名**为 [重新参与指标](Resume-Policy-and-Success)，`progressed` / `stalledAgain` 连分支上也没有；AG10 用生产 continuity 纯函数覆盖固定场景。
+- 当前证据（`main`，已合并）：ResumeCard 按 15 分钟/24 小时边界分为 Short/Medium/Long（短档 e2e `9d2e55d` #196、长档 e2e `d9f1783` #203），Long 展示概念关键想法（取自上下文，非生成，`78555af` #206）；指标已按 [重新参与指标](Resume-Policy-and-Success) 分列为 `reengaged` / `progressed` / `stalledAgain`（`96ac295` #119），Dashboard 读 `resumeOutcomes`；AG10 用生产 continuity 纯函数覆盖固定场景（9 个 AG5 场景在 `main`）。
 - 差距：checkpoint 内容主要由任务进度推导，尚未捕获 Tutor/救援产生的“具体卡点”；adaptive task 状态无法恢复；恢复后尚不能直接定位 material section；真实用户阈值仍需产品数据校准。
-- 验收标准：按离开时长确定三档且边界可配置、确定性可测；卡点来自最新有效学习证据；同一 interruption 只生成一 checkpoint/card；adaptive 子步骤可恢复；记录 latency，并在恢复后的窗口内记录 success/failure；跨日返回提供 30 秒 refresher 而非直接开长任务。
+- 验收标准：按离开时长确定三档且边界可配置、确定性可测；卡点来自最新有效学习证据；同一 interruption 只生成一 checkpoint/card；adaptive 子步骤可恢复；记录 latency，并在恢复后的窗口内记录 success/failure；跨日返回提供概念关键想法 refresher（取自上下文）而非直接开长任务。
 - 依赖：AG2 outcome、AG4 adaptive state、AG7 episodic query、AG10 resume eval。
 - 风险：过时 checkpoint；时区/系统时钟异常；resume card 太长反而增加重启成本；长期卡点包含不必要敏感文本。
 - 实施步骤：已完成 gap bands → 三档纯策略 → refresher → success evaluator；后续为 checkpoint 纳入有界 Tutor/Rescue evidence → material 定位 → adaptive restore → 完整三档 E2E。
 
-### AG6 Learning Reflection — 设计完成（未实现）
+### AG6 Learning Reflection — 已合并（AG6.1–6.7）
 
-- 当前证据：已有 dashboard/insights、events、outcomes，可作为统计输入；没有学习偏好模型或 reflection 产品链路。
-- 差距：AG6.1–AG6.7 基本均未实现；现有 UI settings 只含语言/主题/材料显示，不是 learner preference。
+- 当前证据（`main`）：偏好模型（词表 `e81f034` #241）、三派生（`2453035` #242）、每周反思
+  （`2640719` #243）、建议清单与建议行（#235/#247）、确认入库（#236：冻结快照经确认屏入信封事务，
+  ADR 0003 同改补 `preference-write` 格）已在产品里；dashboard/insights、events、outcomes 是统计输入。
+- 差距：效果对照（建议应用后能否测量）未做。
 - 验收标准：只从最小样本量以上的行为事实形成建议；展示证据窗口和不确定性；永不输出诊断/能力标签；偏好只有用户确认后才存；可编辑、撤销、删除；建议应用后能测量效果且不自动无限强化。
 - 依赖：AG7 preference store、AG8 confirmed preference tool、AG10 fairness/privacy scenarios。
 - 风险：小样本伪规律；把情境行为当人格；确认疲劳；反馈循环；跨课程偏好错误泛化。
 - 实施步骤：先写伦理/语言规范 → 定义统计特征和最小样本 → reflection proposal（只读）→ confirmation → preference store/UI → 效果对照 → weekly summary。
 
-### AG7 Memory — 设计完成（episodic 数据已存在，统一 Memory 能力未形成）
+### AG7 Memory — 已合并（删除语义见 ADR 0001；检查 UI / 偏好 / 时间窗清理见 #221、#222、#223）
 
-- 当前证据：当前 session/context 是 working-memory 等价物；events/checkpoints/interventions/outcomes 是 episodic 数据；SQLite local-first 且有迁移与 round-trip 测试。
-- 差距：没有明确 Memory scopes API；没有按目的/保留期查询与删除；没有 learner-preference schema/store/inspection；Tutor transcript 是进程内临时状态且生命周期未在产品层说明。
+- 当前证据（`main`）：当前 session/context 是 working-memory 等价物；events/checkpoints/interventions/outcomes 是 episodic 数据；SQLite local-first 且有迁移与 round-trip 测试。三类边界由 `AGENT_MEMORY_SCOPES` 与聚合读取固定（`5e3d764`，#221）；偏好有表、有单项删除与不透明审计（`cb2d33a`，#222）；episodic 有按时间窗的有界读取与跨 session 批量清理（`d40ba0a`，#223）。
+- 差距：`AgentContextOmission.detail` 仍是英文句子（§4.F3）；preference 的**产生**路径属于 AG6（尚无确认链路），当前 API 只负责存放、读回与删除；时间窗清理目前只由 IPC 暴露，产品里还没有触发点。
 - 验收标准：Working/Episodic/Preference 三类边界清晰；每类有 purpose、来源、保留期、读取者；偏好显式、可编辑、可单项删/全清；清除后上下文与反思不再引用；禁止存储诊断、智力、人格、心理健康推断；所有 query 有数量/时间窗上限。
-- **删除语义必须先冻结，否则不得开工**（原表述只有一句愿望：“清除后不可被查询”）。实现前必须回答：
-  1. 清除是**物理删除**、**软删除**还是**访问 tombstone**？
-  2. Dashboard 与 Insights 是否仍能使用被清除的数据（若可以，就说明它并未真正删掉）？
-  3. 审计日志是否保留被删对象的标识？保留多久？
-  4. 缓存、checkpoint 与派生结果如何失效（含“删除后不可回流”的回归测试）？
+- **删除语义已冻结** — 见 [ADR 0001](Adr-0001-Agent-Memory-Deletion)（#110）：
+  1. Working / Episodic / Preference 均为**物理删除**（Preference 待 AG6/AG7 实现时同规则）。
+  2. Dashboard/Insights **不得**再使用被清除的 episodic 行；派生路径由删表自然清空。
+  3. 审计仅保留 `session_id` + `cleared_at` + `actor`（`agent_memory_clears`）。
+  4. 无长驻缓存；失效 = 删读取面（transcript Map + episodic 表），回归测试覆盖 dashboard / context / transcript。
 - 依赖：privacy ADR、persistence migrations；AG6/AG4 消费其能力。
 - 风险：删除不彻底（派生表/缓存）；scope creep；长期日志增长；同步功能未来破坏 local-first 假设。
-- 实施步骤：Data Inventory → MemoryPolicy/Query contract → episodic bounded queries → preference migration/repository → inspection & delete UI → cache invalidation tests → privacy regression。
+- 实施步骤：~~删除语义冻结（已完成，ADR 0001）~~ → Data Inventory → MemoryPolicy/Query contract → episodic bounded queries → preference migration/repository → inspection & delete UI → cache invalidation tests → privacy regression。
 
-### AG8 Tool & Action — 设计完成（`main` 上只有 domain commands，没有 Agent Tool 系统）
+### AG8 Tool & Action — 已合并一部分（contract / 读工具 / 权限矩阵 / 确认屏 / 审计在 `main`；写工具与模型工具调用未实现）
 
-- 当前证据：engine、IPC 已有 start/pause/resume/complete、事件分发等应用命令；输入验证和事件日志可复用。
-- 差距：没有统一 `AgentTool` contract/registry；没有 safe-read/reversible-write/structural-write 权限；没有 model tool-call 解析/验证；没有通用 proposal-confirm-execute；没有专用 tool audit record。
+- 当前证据（`main`）：engine、IPC 已有 start/pause/resume/complete、事件分发等应用命令；输入验证和事件日志可复用。`AgentTool` contract 与注册表、四个读工具在主进程校验（`e59ea9b`，#217）；安全读/可逆写/结构写三级权限冻结为 ADR 0003（`b624064`，#216）；每次尝试都有 `tool_calls` 审计行，参数落库前脱敏、事件一条查询回解（`d08790f`，#219）；结构写有确认屏（`b870e00`，#218）。
+- 差距：写工具（AG8.3–8.5）未实现；provider 侧还没有工具调用解析，所以 `executeToolCall` 目前没有模型入口；批量/计划级工具与撤销语义未定。
 - 验收标准：LLM 永不直接访问 store；每个 tool 有 typed input/output、权限、idempotency、precondition；safe reads 可自动执行，reversible writes 明示反馈，structural writes 必须逐次确认；确认绑定精确 proposal hash/版本且过期失效；执行产生 domain event 和 audit；未知/畸形/越权 tool call 被拒绝。
 - 依赖：AG9 structured output；现有 engine/IPC；AG10 tool safety harness。
 - 风险：prompt injection 越权；确认后状态已变化（TOCTOU）；重试导致重复写；把 IPC 方法直接暴露为模型工具造成攻击面过大。
 - 实施步骤：Tool ADR/权限矩阵 → read-only registry → proposal envelope → confirmation UI → reversible commands → structural commands → audit log → adversarial tests。
 
-### AG9 Model Runtime — 设计完成（`main` 上只有 `AIProvider` 抽象）
+### AG9 Model Runtime — 已合并（`AgentRuntime` 是唯一的门）
 
-- 当前证据：`AIProvider` 抽象、Mock/DeepSeek、provider selection 和 deterministic fallback；DeepSeek 有超时/错误归类；Tutor 层（分支 `d1e6b03`，PR [#101](https://github.com/nianpingy-cpu/focusloop/pull/101)，未合并）有结构化 reader、格式重试和字符预算。
-- 差距：尚无独立 AgentRuntime；structured output 能力不在 provider contract；无 streaming/abort；无通用 retry/backoff；fallback 是 primary→mock 而非可配置 provider chain；只有 Mock/DeepSeek；预算是字符而非 token/成本；skills 仍知道 completion 细节。
+- 当前证据：`AgentRuntime`（`llm-provider/src/runtime.ts`）——请求/信号拆分 #111、取消与总截止 #142→#147、预算 #143→#156、流式 #144→#161、重试与可配置回退 #145→#162、provider 一致性与 provider-failure 场景 `dc6b0de` (#165)；conformance 证据 `docs/ag9-conformance.md`，ADR [ADR 0002](Adr-0002-Runtime-Execution-Boundary)；Tutor 的结构化 reader 已随 #101 合并。
+- 差距（已闭合）：structured output 在 `executeStructured` / `executeStructuredViaStream` 于边界校验；streaming、abort、retry/backoff、预算、fallback 链均已合并。**尚无 skill 调用结构化门**——conformance 文档如实记为 outstanding，是 AG8 工具调用要进的门。
 - 验收标准：统一 runtime 请求支持 schema、timeout、abort、stream events、retry policy、provider chain、预算；一次请求可追踪 provider/model/耗时/重试/降级但不记录敏感 prompt；超时或断网在 UX 时限内转 rule fallback；abort 后不得提交迟到结果；结构化结果在边界验证。
 - 依赖：shared provider contracts；AG10 runtime conformance tests。
 - 风险：多 provider 行为不一致；streaming 与 schema 校验冲突；重试放大成本；本地模型能力不足导致隐藏降级。
 - 实施步骤：ADR 分离 Provider 与 AgentRuntime → runtime contract → abort/timeout → structured adapter → retry/backoff → provider chain → token estimator/budget → optional adapters → conformance suite。
 
-### AG10 Evaluation & Guardrails — 分支完成（`main` 上只有工程测试，无场景数据集）
+### AG10 Evaluation & Guardrails — 已合并（runner 与 39 个场景在 `main`；工具安全套件随 #212 落地）
 
 - 当前证据：本次静态审查时（2026-09-21，含当时可见的功能分支）共 703 项 Vitest 测试；state/policy/continuity/persistence/engine/IPC 测试较完善，并有 Electron + Playwright golden path；Tutor 有格式、模式、引用、grounding、预算 guardrail；隐私边界已有文档和若干测试。
 - **测试数量的警告**：本页的 703、实施进度页的 737/764 互相不一致，而且**都无法从 `main` 复现**
   （大数字来自分支）。测试条数只能证明“跑过”，不能作为证据。可复现的证据是 `main` 上必需检查的结果：
   `quality` ×3 OS、`golden path` ×2（17 个测试）、`coverage`、`package (smoke)`、CodeQL、`analyze`。
-- 差距：没有版本化 scenario dataset、统一 evaluator、expected/allowed/forbidden 断言、真实模型抽样评测、质量趋势报告；没有系统的 tool safety、跨语言、干扰度、resume quality 与 privacy regression 套件。
+- 差距：版本化 scenario dataset、统一 evaluator 与 expected/allowed/forbidden 断言已在 `main`（39 个场景，含 #212 的 tool safety 九场景）；仍缺真实模型抽样评测、质量趋势报告，以及跨语言、干扰度与 resume quality 套件。
 - 验收标准：每个 AG 至少有 happy/edge/adversarial 场景；deterministic gates 100% 稳定；LLM eval 固定模型/参数并报告通过率与方差；发布门槛含 grounding、tool correctness、privacy zero-tolerance、concision、continuity；场景不得含真实用户数据；失败能定位到 capability/runtime/provider。
 - 依赖：应横切全阶段，不能等功能全部完成。
 - 风险：用字符串匹配冒充质量；eval 数据泄漏进 prompt；在线模型漂移导致 CI 抖动；只测英文。
@@ -182,7 +180,7 @@ Home
 
 ### Phase 1：收口现有 MVP（AG1 + AG2 + AG3 + AG5 + AG10）
 
-1. AG1 字段 allowlist、敏感 payload 回归、Inspector 说明。
+1. AG1 字段 allowlist、敏感 payload 回归。
 2. AG2 outcome 成功窗口与六类 E2E。
 3. AG3 中英场景、section anchor、transcript 生命周期。
 4. AG5 gap-band 与 resume success（先不依赖 adaptive restore）。
@@ -211,7 +209,10 @@ Home
 
 ### Phase 4：Memory 与完整 Resume（AG7 + AG5）
 
-1. 有界 episodic queries 与 retention/delete。
+> **前置**：[ADR 0001 — Agent memory deletion](Adr-0001-Agent-Memory-Deletion) 已接受（#110），
+> 删除语义按该 ADR 执行；AG7 实现不得另行发明清除规则。
+
+1. 有界 episodic queries 与 retention/delete（物理删除，见 ADR 0001）。
 2. preference store 仅建基础 CRUD，不启用自动推断。
 3. checkpoint 纳入有界 Tutor/Rescue evidence。
 4. adaptive state restore、long-gap refresher。
@@ -240,14 +241,15 @@ AG1/2/3/基础 AG5 的收口不必等关键路径，可并行交付并尽快形�
 
 ## 4. 当前应先交付的文档
 
-建议第一批只交付 6 份，先建立决策护栏再写实现 issue。**2026-09-22 进展**：第 1、2 项已交付，第 3–6 项仍未开始。
+建议第一批只交付 6 份，先建立决策护栏再写实现 issue。**2026-10-09 进展**：第 1、2、4 项已交付；第 3、5、6 项仍未开始。
 
 1. ~~`docs/wiki/index.md`：Wiki 导航、owner、状态定义、事实更新时间。~~ ✅ 已由 `docs/wiki/README.md`
    （导航 + 事实基线 + 七级状态定义）承担。
 2. ~~`docs/wiki/agent-capability-matrix.md`：把本文第 2 节拆成唯一能力台账，链接实现与测试。~~ ✅ 已由
    `docs/wiki/project-features.md` 承担（逐功能九点台账；本文第 2 节降级为方案描述）。
 3. `docs/wiki/adr/0001-agent-memory-scopes.md`：三层 memory、保留/删除/禁止数据。
-4. `docs/wiki/adr/0002-agent-tool-permissions.md`：权限、proposal hash、确认、幂等、audit。
+4. ~~`docs/wiki/adr/0002-agent-tool-permissions.md`：权限、proposal hash、确认、幂等、audit。~~ ✅ 已由
+   [`docs/wiki/adr/0003-tool-permission-matrix.md`](Adr-0003-Tool-Permission-Matrix) 承担（三个权限级别 + 十四个工具的矩阵）。
 5. `docs/wiki/adr/0003-adaptive-task-lifecycle.md`：临时步骤与持久任务、position/progress/resume 语义。
 6. `docs/wiki/evaluation-scenarios.md`：scenario schema、指标、release gates；先录入 AG1/2/3/5 的 20–30 个固定场景。
 
@@ -257,4 +259,5 @@ AG1/2/3/基础 AG5 的收口不必等关键路径，可并行交付并尽快形�
 
 如果下一轮只安排一个可交付切片，选择：**“Resume 三档 + success metric，但不引入新 LLM 能力”**。它复用现有 checkpoint/resume 强项、风险低、可 deterministic 测试，且直接增强最有辨识度的 Demo。并行补 AG10 scenario harness 与 AG1 privacy fixtures。
 
-进入 AG4 前的硬门槛：AG8 的 structural-write confirmation 与 idempotency 测试已通过。进入 AG6 前的硬门槛：AG7 的 preference inspection/delete 已交付。
+进入 AG4 前的硬门槛：AG8 的 structural-write confirmation 与 idempotency 测试已通过
+（**已满足**：确认信封 + 幂等 + 审计 + 四条 DoD 测试，见 #114）。进入 AG6 前的硬门槛：AG7 的 preference inspection/delete 已交付。
